@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PACS RadioAI - Estación Médica Avanzada</title>
+    
+    <!-- Framework Visual Bootstrap & Iconos Oficiales -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- CONFIGURACIÓN DE COLORES Y VARIABLES (CSS INTEGRADO) -->
+    <style>
+        :root {
+            --color-fondo-body: #f8fafc;
+            --color-fondo-tarjeta: #ffffff;
+            --color-borde-tarjeta: #e2e8f0;
+            --color-texto-principal: #0f172a;
+            --color-texto-secundario: #64748b;
+            --color-input-fondo: #ffffff;
+            --color-input-texto: #0f172a;
+            --color-visor-pacs: #000000;
+            --color-visor-borde: #3b82f6;
+            --color-hud-fondo: rgba(255, 255, 255, 0.9);
+            --color-hud-texto: #1d4ed8;
+            --color-hud-borde: #bfdbfe;
+            --color-tabla-encabezado: #f1f5f9;
+            --color-tabla-texto-th: #475569;
+            --color-tabla-borde: #e2e8f0;
+            --color-tabla-hover: #f1f5f9;
+            --triage-alta-fondo: #fef2f2;
+            --triage-alta-borde: #ef4444;
+            --triage-media-fondo: #fffbeb;
+            --triage-media-borde: #f59e0b;
+            --triage-baja-fondo: #f0fdf4;
+            --triage-baja-borde: #10b981;
+            --color-terminal-ia: #0f172a;
+            --color-texto-terminal: #38bdf8;
+            --color-observaciones-radiologo: #f8fafc;
+        }
+
+        [data-theme="dark"] {
+            --color-fondo-body: #090b11;
+            --color-fondo-tarjeta: #141722;
+            --color-borde-tarjeta: #242936;
+            --color-texto-principal: #f8fafc;
+            --color-texto-secundario: #94a3b8;
+            --color-input-fondo: #1e293b;
+            --color-input-texto: #f8fafc;
+            --color-visor-pacs: #020408;
+            --color-visor-borde: #2563eb;
+            --color-hud-fondo: rgba(20, 23, 34, 0.85);
+            --color-hud-texto: #38bdf8;
+            --color-hud-borde: #1d4ed8;
+            --color-tabla-encabezado: #1c2030;
+            --color-tabla-texto-th: #94a3b8;
+            --color-tabla-borde: #242936;
+            --color-tabla-hover: #1c2030;
+            --triage-alta-fondo: #2d191e;
+            --triage-alta-borde: #f87171;
+            --triage-media-fondo: #2e251b;
+            --triage-media-borde: #fbbf24;
+            --triage-baja-fondo: #14241c;
+            --triage-baja-borde: #34d399;
+            --color-terminal-ia: #05070c;
+            --color-texto-terminal: #4ade80;
+            --color-observaciones-radiologo: #0c0e14;
+        }
+
+        body {
+            background-color: var(--color-fondo-body) !important;
+            color: var(--color-texto-principal);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .card {
+            background-color: var(--color-fondo-tarjeta) !important;
+            border: 1px solid var(--color-borde-tarjeta) !important;
+            color: var(--color-texto-principal) !important;
+            border-radius: 12px !important;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--color-input-fondo) !important;
+            color: var(--color-input-texto) !important;
+            border: 1px solid var(--color-borde-tarjeta) !important;
+        }
+        .form-control::placeholder {
+            color: var(--color-texto-secundario) !important;
+            opacity: 0.7;
+        }
+
+        .text-white, .text-dark { color: var(--color-texto-principal) !important; }
+        .text-muted, .text-secondary { color: var(--color-texto-secundario) !important; }
+
+        .contenedor-pacs {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            background-color: var(--color-visor-pacs);
+            border: 2px solid var(--color-visor-borde);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .img-pacs {
+            max-height: 95%;
+            max-width: 95%;
+            object-fit: contain;
+            position: absolute;
+            transform-origin: center center;
+            cursor: grab;
+            transition: transform 0.1s ease-out;
+        }
+        .img-pacs:active { cursor: grabbing; }
+
+        .badge-flotante-pacs {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 10;
+            background: var(--color-hud-fondo);
+            color: var(--color-hud-texto);
+            border: 1px solid var(--color-hud-borde);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .table {
+            color: var(--color-texto-principal) !important;
+            margin-bottom: 0 !important;
+            border-color: var(--color-tabla-borde) !important;
+        }
+
+        .table th {
+            background-color: var(--color-tabla-encabezado) !important;
+            color: var(--color-tabla-texto-th) !important;
+            border-bottom: 2px solid var(--color-tabla-borde) !important;
+        }
+
+        .fila-historial { cursor: pointer; transition: background-color 0.2s ease; }
+        .bg-prioridad-Alta { background-color: var(--triage-alta-fondo) !important; border-left: 6px solid var(--triage-alta-borde) !important; }
+        .bg-prioridad-Media { background-color: var(--triage-media-fondo) !important; border-left: 6px solid var(--triage-media-borde) !important; }
+        .bg-prioridad-Baja { background-color: var(--triage-baja-fondo) !important; border-left: 6px solid var(--triage-baja-borde) !important; }
+        .fila-historial:hover { background-color: var(--color-tabla-hover) !important; }
+
+        .terminal-ia {
+            background-color: var(--color-terminal-ia) !important;
+            color: var(--color-texto-terminal) !important;
+            border: 1px solid var(--color-borde-tarjeta) !important;
+            font-family: monospace;
+            font-size: 13px;
+            height: 250px;
+            overflow-y: auto;
+            overflow-x: auto;
+            padding: 15px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+        }
+
+        .caja-observaciones {
+            padding: 15px;
+            border-radius: 6px;
+            background-color: var(--color-observaciones-radiologo);
+            border: 1px solid var(--color-borde-tarjeta);
+            color: var(--color-texto-secundario);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de Navegación Superior PACS con Interruptor de Tema -->
+    <nav class="navbar border-bottom shadow mb-4" style="background-color: var(--color-fondo-tarjeta); border-color: var(--color-borde-tarjeta) !important;">
+        <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-activity text-danger me-2 fs-3"></i>
+                <div>
+                    <span class="fw-bold" style="color: var(--color-texto-principal);">RadioAI - PACS Workstation</span>
+                    <small class="d-block" style="color: var(--color-texto-secundario); font-size: 11px;">Módulo de Validación de Consistencia Activo</small>
+                </div>
+            </a>
+            
+            <button id="themeToggleBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i id="themeToggleIcon" class="bi bi-moon-fill me-1"></i> <span id="themeToggleText">Modo Oscuro</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+        
+        <!-- Alertas de Notificación Dinámicas Adaptativas (Validación de Imágenes) -->
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              {% set parts = message.split('|') %}
+              {% set tipo_alerta = parts[0] if parts|length > 1 else 'primary' %}
+              {% set texto_alerta = parts[1] if parts|length > 1 else message %}
+              <div class="alert alert-{{ 'danger bg-danger text-white border-0 shadow' if tipo_alerta == 'danger' else 'success bg-success text-white border-0 shadow' }} alert-dismissible fade show" role="alert">
+                <i class="bi {{ 'bi-exclamation-triangle-fill' if tipo_alerta == 'danger' else 'bi-check-circle-fill' }} me-2"></i> {{ texto_alerta }}
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="row g-4">
+            <!-- PANEL IZQUIERDO: ADMISIÓN CON FILTRO ANATÓMICO -->
+            <div class="col-xxl-3 col-lg-4">
+                <div class="card p-4 mb-4 shadow">
+                    <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-folder-plus me-2"></i>Admisión de Estudio</h5>
+                    <form action="/subir" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nombre o ID del Paciente</label>
+                            <input type="text" name="paciente" class="form-control form-control-lg text-capitalize" required placeholder="Ej. Juan Pérez">
+                        </div>
+                        
+                        <!-- Filtro de Tipo de Estudio Clínico -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Tipo de Estudio / Zona Anatómica</label>
+                            <select name="modalidad" class="form-select form-select-lg" required>
+                                <option value="" disabled selected>-- Seleccione Región --</option>
+                                <option value="Tórax (Pulmones)">Tórax / Pulmones (Rayos X)</option>
+                                <option value="Cerebro (Resonancia)">Cerebro (Resonancia RM)</option>
+                                <option value="Abdomen (Tomografía)">Abdomen (Tomografía TC)</option>
+                                <option value="Obstétrico (Embarazo)">Obstétrico (Ultrasonido Ecografía)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-muted">Seleccionar Imagen Médica</label>
+                            <input class="form-control" type="file" name="file" accept="image/*" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold shadow"><i class="bi bi-cpu-fill me-2"></i>Procesar Red Neuronal</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- PANEL CENTRAL/DERECHO: WORKSTATION INTERACTIVA PACS -->
+            <div class="col-xxl-9 col-lg-8">
+                {% if ultimo_estudio %}
+                <div class="card p-4 mb-4 shadow">
+                    <div class="row g-4">
+                        
+                        <!-- VISOR PACs INTERACTIVO -->
+                        <div class="col-xl-5">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold text-muted m-0"><i class="bi bi-person-circle text-primary"></i> Paciente: <span style="color: var(--color-texto-principal);">{{ ultimo_estudio.paciente_anonimo }}</span></h6>
+                            </div>
+                            
+                            <div class="contenedor-pacs" id="contenedorPacs">
+                                <span class="badge-flotante-pacs" id="indicadorZoom">ZOOM: 100%</span>
+                                <img src="{{ url_for('servir_imagen', filename=ultimo_estudio.imagen_uuid) }}" id="placaMedica" class="img-pacs" alt="Estudio Clínico Digital">
+                            </div>
+                            
+                            <div class="d-flex justify-content-center gap-2 mt-3">
+                                <button class="btn btn-sm btn-outline-secondary" onclick="ajustarZoom(0.25)"><i class="bi bi-zoom-in"></i></button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="ajustarZoom(-0.25)"><i class="bi bi-zoom-out"></i></button>
+                                <button class="btn btn-sm btn-danger px-3" onclick="restaurarVisor()"><i class="bi bi-arrow-counterclockwise"></i> Centrar Vista</button>
+                            </div>
+                        </div>
+
+                        <!-- PANEL DE INFORMES (ESTRUCTURA ANCHA OPTIMIZADA) -->
+                        <div class="col-xl-7 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="badge bg-{{ 'danger' if ultimo_estudio.prioridad == 'Alta' else ('warning text-dark' if ultimo_estudio.prioridad == 'Media' else 'success') }} px-3 py-2 fs-6 shadow">
+                                        Prioridad Triage: {{ ultimo_estudio.prioridad }}
+                                    </span>
+                                    <span class="badge bg-secondary px-3 py-2 fs-6 shadow text-white">
+                                        Estudio: {{ ultimo_estudio.modalidad if ultimo_estudio.modalidad else 'Tórax (Pulmones)' }}
+                                    </span>
+                                    <button class="btn btn-sm btn-warning fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#modalModificar">
+                                        <i class="bi bi-pencil-square"></i> Validar
+                                    </button>
+                                </div>
+                                <h2 class="fw-bold mb-2" style="color: var(--color-texto-principal);">{{ ultimo_estudio.diagnostico_ia }}</h2>
+                                <hr style="border-color: var(--color-borde-tarjeta) !important; margin: 10px 0;">
+                                
+                                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-terminal-split"></i> Mapeo Cuantitativo Multimodal:</h6>
+                                <pre class="terminal-ia shadow-inner">{{ ultimo_estudio.reporte_clinico }}</pre>
+                                
+                                <h6 class="fw-bold text-muted mt-3"><i class="bi bi-chat-right-quote-fill text-warning"></i> Observaciones del Radiólogo:</h6>
+                                <div class="caja-observaciones">
+                                    {{ ultimo_estudio.notes_medico }}
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- MODAL DE EDICIÓN FLOTANTE (CRUD UPDATE) -->
+                <div class="modal fade" id="modalModificar" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <form action="/editar/{{ ultimo_estudio.id }}" method="post" class="modal-content shadow-lg" style="background-color: var(--color-fondo-tarjeta); border: 1px solid var(--color-borde-tarjeta) !important;">
+                            <div class="modal-header border-bottom" style="border-color: var(--color-borde-tarjeta) !important;">
+                                <h5 class="modal-title fw-bold" style="color: var(--color-texto-principal);">Actualizar Datos de Diagnóstico</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" style="color: var(--color-texto-principal);">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-muted">Nombre del Paciente</label>
+                                    <input type="text" name="paciente" class="form-control" value="{{ ultimo_estudio.paciente_anonimo }}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-muted">Reclasificar Triage Clínico</label>
+                                    <select name="prioridad" class="form-select">
+                                        <option value="Baja" {% if ultimo_estudio.prioridad == 'Baja' %}selected{% endif %}>Baja (Rutina)</option>
+                                        <option value="Media" {% if ultimo_estudio.prioridad == 'Media' %}selected{% endif %}>Media</option>
+                                        <option value="Alta" {% if ultimo_estudio.prioridad == 'Alta' %}selected{% endif %}>Alta (Urgencia)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-muted">Dictamen / Notas de Validación Humana</label>
+                                    <textarea name="notes_medico" class="form-control" rows="5" placeholder="Escriba sus anotaciones clínicas...">{{ ultimo_estudio.notes_medico }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-top" style="border-color: var(--color-borde-tarjeta) !important;">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-success fw-bold px-4">Guardar Dictamen</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- SERVIDOR DE ALMACENAMIENTO LOCAL (PACS DATABASE HISTORIAL) -->
+        <div class="card shadow rounded-3 mb-5 overflow-hidden">
+            <div class="p-3 bg-dark border-bottom border-secondary">
+                <h6 class="m-0 fw-bold text-primary"><i class="bi bi-database-fill me-2"></i>Servidor de Almacenamiento Local (PACS Database)</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Paciente Identificado</th>
+                            <th>Región Anatómica</th>
+                            <th>Hallazgo Computacional</th>
+                            <th>Estado Triage</th>
+                            <th class="text-end pe-4">Acciones de Servidor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if estudios %}
+                            {% for estudio in estudios %}
+                            <tr class="bg-prioridad-{{ estudio.prioridad }} fila-historial" onclick="window.location.href='/cargar/{{ estudio.id }}'">
+                                <td class="ps-4 fw-bold" style="color: var(--color-texto-principal);">{{ estudio.paciente_anonimo }}</td>
+                                <td class="fw-semibold text-muted" style="font-size: 14px;">{{ estudio.modalidad if estudio.modalidad else 'Tórax (Pulmones)' }}</td>
+                                <td class="fw-semibold" style="color: var(--color-texto-secundario);">{{ estudio.diagnostico_ia }}</td>
+                                <td>
+                                    <span class="badge bg-dark border {{ 'border-danger text-danger' if estudio.prioridad == 'Alta' else ('border-warning text-warning' if estudio.prioridad == 'Media' else 'border-success text-success') }}">
+                                        {{ estudio.prioridad }}
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4" onclick="event.stopPropagation();">
+                                    <a href="/eliminar/{{ estudio.id }}" class="btn btn-sm btn-link text-danger text-decoration-none" onclick="return confirm('¿Eliminar registro permanentemente?')">
+                                        <i class="bi bi-trash3-fill"></i> Borrar
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No se registran expedientes en la base de datos relacional.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Javascript Core Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- LÓGICA DE INTERACTIVIDAD DEL VISOR Y TEMA OSCURO -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            const themeToggleIcon = document.getElementById('themeToggleIcon');
+            const themeToggleText = document.getElementById('themeToggleText');
+            
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            if (currentTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                actualizarInterfazBoton(true);
+            }
+
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', () => {
+                    let isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    if (isDark) {
+                        document.documentElement.removeAttribute('data-theme');
+                        localStorage.setItem('theme', 'light');
+                        actualizarInterfazBoton(false);
+                    } else {
+                        document.documentElement.setAttribute('data-theme', 'dark');
+                        localStorage.setItem('theme', 'dark');
+                        actualizarInterfazBoton(true);
+                    }
+                });
+            }
+
+            function actualizarInterfazBoton(isDark) {
+                if (!themeToggleIcon || !themeToggleText) return;
+                if (isDark) {
+                    themeToggleIcon.className = "bi bi-sun-fill text-warning";
+                    themeToggleText.innerText = "Modo Claro";
+                } else {
+                    themeToggleIcon.className = "bi bi-moon-fill";
+                    themeToggleText.innerText = "Modo Oscuro";
+                }
+            }
+
+            const contenedor = document.getElementById('contenedorPacs');
+            const img = document.getElementById('placaMedica');
+            const indicador = document.getElementById('indicadorZoom');
+            
+            let scale = 1;
+            let isDragging = false;
+            let startX, startY, translateX = 0, translateY = 0;
+
+            if (!contenedor || !img) return;
+
+            contenedor.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const zoomFactor = 0.15;
+                if (e.deltaY < 0) {
+                    if (scale < 6) scale += zoomFactor;
+                } else {
+                    if (scale > 0.5) scale -= zoomFactor;
+                }
+                actualizarVisor();
+            });
+
+            img.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                isDragging = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                translateX = e.clientX - startX;
+                translateY = e.clientY - startY;
+                actualizarVisor();
+            });
+
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            window.ajustarZoom = function(val) {
+                scale = Math.max(0.5, Math.min(6, scale + val));
+                actualizarVisor();
+            };
+
+            window.restaurarVisor = function() {
+                scale = 1;
+                translateX = 0;
+                translateY = 0;
+                actualizarVisor();
+            };
+
+            function actualizarVisor() {
+                img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+                if (indicador) {
+                    indicador.innerText = `ZOOM: ${Math.round(scale * 100)}%`;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

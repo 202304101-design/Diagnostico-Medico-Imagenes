@@ -1,0 +1,119 @@
+/* ==========================================
+   ESTILOS GENERALES Y MODO QUIRÓFANO (DARK)
+   ========================================== */
+body {
+    background-color: #0f111a !important; /* Fondo oscuro médico profundo */
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.card {
+    background-color: #1a1d29 !important; /* Tarjetas gris oscuro */
+    border: 1px solid #2d3142 !important;
+    color: #009634 !important;
+    border-radius: 12px !important;
+}
+
+.text-dark { color: #dc0e0e !important; }
+.text-muted, .text-secondary { color: #94a3b8 !important; }
+
+/* ==========================================
+   VISOR MÉDICO AVANZADO (PACS INTERACTIVO)
+   ========================================== */
+.contenedor-pacs {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    background-color: #05070c; /* Negro absoluto para contrastar la radiografía */
+    border: 2px solid #3b82f6; /* Borde azul de enfoque médico */
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+}
+
+/* Lógica aislada para que la imagen NO se pierda */
+.img-pacs {
+    max-height: 95%;
+    max-width: 95%;
+    object-fit: contain;
+    position: absolute;
+    transform-origin: center center;
+    cursor: grab;
+    transition: transform 0.1s ease-out;
+    filter: contrast(1.1) brightness(1.05); /* Optimización ligera para parénquima pulmonar */
+}
+
+.img-pacs:active {
+    cursor: grabbing;
+}
+
+/* Indicador HUD del Zoom superior */
+.badge-flotante-pacs {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    z-index: 10;
+    background: rgba(15, 23, 42, 0.85);
+    color: #38bdf8;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    font-size: 13px;
+    border: 1px solid #0369a1;
+    letter-spacing: 1px;
+}
+
+/* ==========================================
+   TABLA E HISTORIAL DE PACIENTES
+   ========================================== */
+.table {
+    color: #e2e8f0 !important;
+    margin-bottom: 0 !important;
+}
+
+.table th {
+    background-color: #242936 !important;
+    color: #0ecea5 !important;
+    border-bottom: 2px solid #419675 !important;
+}
+
+/* Filas dinámicas según Triage Médico */
+.fila-historial {
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.bg-prioridad-Alta { 
+    background-color: #2d191e !important; 
+    border-left: 6px solid #ef4444 !important; 
+}
+.bg-prioridad-Media { 
+    background-color: #2e251b !important; 
+    border-left: 6px solid #f59e0b !important; 
+}
+.bg-prioridad-Baja { 
+    background-color: #192720 !important; 
+    border-left: 6px solid #10b981 !important; 
+}
+
+/* Efecto hover profesional al pasar el mouse por un paciente anterior */
+.fila-historial:hover {
+    background-color: #242936 !important;
+    filter: brightness(1.2);
+}
+
+/* Terminal de reporte de IA */
+.terminal-ia {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #ffffff !important;
+    font-family: 'Fira Code', 'Courier New', Courier, monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    height: 240px;
+    overflow-y: auto;
+}
