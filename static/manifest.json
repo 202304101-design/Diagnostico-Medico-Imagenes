@@ -1,0 +1,26 @@
+
+{
+  "short_name": "Radio IA",
+  "name": "Sistema de Diagnóstico por Imagen Radiológica",
+  "icons": [
+    {
+      "src": "/static/icons/icono.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/static/icons/icono.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0056b3",
+  "display": "standalone",
+  "orientation": "portrait"
+
+
+
+
+}

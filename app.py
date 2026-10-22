@@ -51,26 +51,6 @@ def subir():
 
     nombre_archivo_minuscula = file.filename.lower()
 
-    # =========================================================================
-    # Súper Filtro de Validación de Seguridad (Mapeo de Coincidencias)
-    # =========================================================================
-    error_consistencia = False
-    
-    if "Tórax" in modalidad_seleccionada and not any(x in nombre_archivo_minuscula for x in ["torax", "pulmon", "rx", "chest", "radiografia"]):
-        error_consistencia = True
-    elif "Cerebro" in modalidad_seleccionada and not any(x in nombre_archivo_minuscula for x in ["cerebro", "brain", "rm", "resonancia", "head"]):
-        error_consistencia = True
-    elif "Abdomen" in modalidad_seleccionada and not any(x in nombre_archivo_minuscula for x in ["abdomen", "tc", "tomografia", "apendice", "belly"]):
-        error_consistencia = True
-    elif "Obstétrico" in modalidad_seleccionada and not any(x in nombre_archivo_minuscula for x in ["embarazo", "bebe", "feto", "ultrasonido", "eco", "obstetrico"]):
-        error_consistencia = True
-
-    # Si la fotografía no coincide con lo seleccionado, frena el sistema
-    if error_consistencia:
-        flash(f"danger|⚠️ ALERTA DE INCONSISTENCIA: La imagen '{file.filename}' no parece corresponder a un estudio de {modalidad_seleccionada}. Operación cancelada por seguridad PACS.")
-        return redirect(url_for('index'))
-    # =========================================================================
-
     # Si pasa el filtro de seguridad, procesa el guardado normal:
     ext = os.path.splitext(file.filename)[1]
     img_uuid = f"{uuid.uuid4()}{ext}"

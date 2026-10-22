@@ -8,8 +8,11 @@
     <!-- Framework Visual Bootstrap & Iconos Oficiales -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="manifest" href="/static/manifest.json">
+
+<!-- 2. Color del tema para la barra de estado en móviles -->
+<meta name="theme-color" content="#0056b3">
     
-    <!-- CONFIGURACIÓN DE COLORES Y VARIABLES (CSS INTEGRADO) -->
     <style>
         :root {
             --color-fondo-body: #f8fafc;
@@ -196,7 +199,10 @@
     </nav>
 
     <div class="container-fluid px-4">
-        
+           
+<button onclick="probarBotonNotificacion()" class="btn btn-primary">
+  Probar Notificación Push
+</button>
         <!-- Alertas de Notificación Dinámicas Adaptativas (Validación de Imágenes) -->
         {% with messages = get_flashed_messages() %}
           {% if messages %}
@@ -265,6 +271,7 @@
                                 <button class="btn btn-sm btn-outline-secondary" onclick="ajustarZoom(0.25)"><i class="bi bi-zoom-in"></i></button>
                                 <button class="btn btn-sm btn-outline-secondary" onclick="ajustarZoom(-0.25)"><i class="bi bi-zoom-out"></i></button>
                                 <button class="btn btn-sm btn-danger px-3" onclick="restaurarVisor()"><i class="bi bi-arrow-counterclockwise"></i> Centrar Vista</button>
+                                
                             </div>
                         </div>
 
@@ -293,6 +300,16 @@
                                     {{ ultimo_estudio.notes_medico }}
                                 </div>
                             </div>
+                            
+    <div class="card p-3 my-3">
+  <h5>Capturar Radiografía con Cámara Nativa</h5>
+  <button id="btnCamara" onclick="abrirCamara()" class="btn btn-primary mb-2">Abrir Cámara</button>
+  <video id="video" width="100%" height="auto" autoplay style="display:none;"></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <p id="estadoPermiso" class="text-muted"></p>
+</div>
+
+
                         </div>
 
                     </div>
@@ -379,106 +396,196 @@
                 </table>
             </div>
         </div>
+   
     </div>
+<!-- Bootstrap Javascript Core Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Bootstrap Javascript Core Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- LÓGICA DE INTERACTIVIDAD DEL VISOR Y TEMA OSCURO -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // 1. MODO OSCURO
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeToggleIcon = document.getElementById('themeToggleIcon');
+    const themeToggleText = document.getElementById('themeToggleText');
     
-    <!-- LÓGICA DE INTERACTIVIDAD DEL VISOR Y TEMA OSCURO -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const themeToggleBtn = document.getElementById('themeToggleBtn');
-            const themeToggleIcon = document.getElementById('themeToggleIcon');
-            const themeToggleText = document.getElementById('themeToggleText');
-            
-            const currentTheme = localStorage.getItem('theme') || 'light';
-            if (currentTheme === 'dark') {
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    if (currentTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        actualizarInterfazBoton(true);
+    }
+
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+            let isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+                actualizarInterfazBoton(false);
+            } else {
                 document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
                 actualizarInterfazBoton(true);
             }
+        });
+    }
 
-            if (themeToggleBtn) {
-                themeToggleBtn.addEventListener('click', () => {
-                    let isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                    if (isDark) {
-                        document.documentElement.removeAttribute('data-theme');
-                        localStorage.setItem('theme', 'light');
-                        actualizarInterfazBoton(false);
-                    } else {
-                        document.documentElement.setAttribute('data-theme', 'dark');
-                        localStorage.setItem('theme', 'dark');
-                        actualizarInterfazBoton(true);
-                    }
+    function actualizarInterfazBoton(isDark) {
+        if (!themeToggleIcon || !themeToggleText) return;
+        if (isDark) {
+            themeToggleIcon.className = "bi bi-sun-fill text-warning";
+            themeToggleText.innerText = "Modo Claro";
+        } else {
+            themeToggleIcon.className = "bi bi-moon-fill";
+            themeToggleText.innerText = "Modo Oscuro";
+        }
+    }
+
+    // 2. VISOR PACS (ZOOM Y ARRASTRE)
+    const contenedor = document.getElementById('contenedorPacs');
+    const img = document.getElementById('placaMedica');
+    const indicador = document.getElementById('indicadorZoom');
+    
+    let scale = 1;
+    let isDragging = false;
+    let startX, startY, translateX = 0, translateY = 0;
+
+    if (contenedor && img) {
+        contenedor.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = 0.15;
+            if (e.deltaY < 0) {
+                if (scale < 6) scale += zoomFactor;
+            } else {
+                if (scale > 0.5) scale -= zoomFactor;
+            }
+            actualizarVisor();
+        });
+
+        img.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            actualizarVisor();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        window.ajustarZoom = function(val) {
+            scale = Math.max(0.5, Math.min(6, scale + val));
+            actualizarVisor();
+        };
+
+        window.restaurarVisor = function() {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+            actualizarVisor();
+        };
+
+        function actualizarVisor() {
+            img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+            if (indicador) {
+                indicador.innerText = `ZOOM: ${Math.round(scale * 100)}%`;
+            }
+        }
+    }
+
+    // 3. SOLICITAR PERMISO DE NOTIFICACIONES AL CARGAR
+    activarNotificacionesPush();
+});
+
+// --- FUNCIONES PWA Y CARACTERÍSTICAS NATIVAS ---
+
+// A. REGISTRO SERVICE WORKER
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/static/service-worker.js')
+      .then(reg => console.log('Service Worker registrado correctamente', reg))
+      .catch(err => console.error('Error al registrar Service Worker', err));
+  });
+}
+
+// B. CÁMARA NATIVA
+async function abrirCamara() {
+  const video = document.getElementById('video');
+  const estado = document.getElementById('estadoPermiso');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    video.srcObject = stream;
+    video.style.display = 'block';
+    if (estado) {
+      estado.innerText = 'Permiso concedido: Cámara activa.';
+      estado.className = 'text-success';
+    }
+  } catch (err) {
+    console.error('Error al acceder a la cámara:', err);
+    if (estado) {
+      estado.innerText = 'Permiso denegado o cámara no disponible.';
+      estado.className = 'text-danger';
+    }
+  }
+}
+
+// C. PERMISOS Y NOTIFICACIONES PUSH
+function activarNotificacionesPush() {
+  if ('Notification' in window) {
+    Notification.requestPermission().then(permission => {
+      console.log("Estado del permiso de notificaciones:", permission);
+    });
+  }
+}
+
+// D. LANZAR NOTIFICACIÓN FLOTANTE (SISTEMA OPERATIVO)
+function lanzarNotificacionAutomatica(titulo, mensaje) {
+  if (('Notification' in window) && Notification.permission === 'granted') {
+    navigator.serviceWorker.ready.then(registration => {
+      registration.showNotification(titulo, {
+        body: mensaje,
+        icon: '/static/icons/icono.png',
+        badge: '/static/icons/icono.png',
+        vibrate: [200, 100, 200],
+        tag: 'proceso-medico'
+      });
+    });
+  } else {
+    alert("Por favor, permite las notificaciones en la barra del navegador.");
+  }
+}
+
+function probarBotonNotificacion() {
+    if (!('Notification' in window)) {
+        alert("Este navegador no soporta notificaciones.");
+        return;
+    }
+
+    if (Notification.permission === 'granted') {
+        // Método directo usando el objeto Notification (funciona siempre en pruebas locales)
+        new Notification("RadioAI - Diagnóstico Listo", {
+            body: "El análisis del estudio radiológico ha finalizado con éxito.",
+            icon: '/static/icons/icono.png'
+        });
+    } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(permission => {
+            if (permission === 'granted') {
+                new Notification("RadioAI - Diagnóstico Listo", {
+                    body: "El análisis del estudio radiológico ha finalizado con éxito.",
+                    icon: '/static/icons/icono.png'
                 });
             }
-
-            function actualizarInterfazBoton(isDark) {
-                if (!themeToggleIcon || !themeToggleText) return;
-                if (isDark) {
-                    themeToggleIcon.className = "bi bi-sun-fill text-warning";
-                    themeToggleText.innerText = "Modo Claro";
-                } else {
-                    themeToggleIcon.className = "bi bi-moon-fill";
-                    themeToggleText.innerText = "Modo Oscuro";
-                }
-            }
-
-            const contenedor = document.getElementById('contenedorPacs');
-            const img = document.getElementById('placaMedica');
-            const indicador = document.getElementById('indicadorZoom');
-            
-            let scale = 1;
-            let isDragging = false;
-            let startX, startY, translateX = 0, translateY = 0;
-
-            if (!contenedor || !img) return;
-
-            contenedor.addEventListener('wheel', (e) => {
-                e.preventDefault();
-                const zoomFactor = 0.15;
-                if (e.deltaY < 0) {
-                    if (scale < 6) scale += zoomFactor;
-                } else {
-                    if (scale > 0.5) scale -= zoomFactor;
-                }
-                actualizarVisor();
-            });
-
-            img.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                isDragging = true;
-                startX = e.clientX - translateX;
-                startY = e.clientY - translateY;
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (!isDragging) return;
-                translateX = e.clientX - startX;
-                translateY = e.clientY - startY;
-                actualizarVisor();
-            });
-
-            window.addEventListener('mouseup', () => { isDragging = false; });
-
-            window.ajustarZoom = function(val) {
-                scale = Math.max(0.5, Math.min(6, scale + val));
-                actualizarVisor();
-            };
-
-            window.restaurarVisor = function() {
-                scale = 1;
-                translateX = 0;
-                translateY = 0;
-                actualizarVisor();
-            };
-
-            function actualizarVisor() {
-                img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
-                if (indicador) {
-                    indicador.innerText = `ZOOM: ${Math.round(scale * 100)}%`;
-                }
-            }
         });
-    </script>
+    } else {
+        alert("Las notificaciones están bloqueadas. Habilítala los permisos para poder mandar notificaciones🔔.");
+    }
+}
+</script>
 </body>
 </html>
